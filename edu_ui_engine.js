@@ -53,6 +53,7 @@
         border: 1px solid rgba(255,255,255,0.14);
         box-shadow: 0 26px 70px rgba(0,0,0,0.78), inset 0 1px 0 rgba(255,255,255,0.16);
       }
+      .edu-win canvas { display: block; width: auto !important; height: auto !important; }
       .edu-side {
         position: absolute; right: 0; top: 0; width: 256px; height: 270px;
         border-left: 1px solid rgba(255,255,255,0.10); background: rgba(16,16,22,0.80);
@@ -326,7 +327,7 @@
             <div class="edu-nhead bsdf">${n3}</div>
             <div class="edu-nbody"><div>Base Color</div><div>Roughness</div><div style="color:#fff">● Normal</div></div>
           </div>
-          <canvas data-role="sphere" width="164" height="250" style="position:absolute;right:8px;top:10px;z-index:5;"></canvas>
+          <canvas data-role="sphere" width="164" height="250" style="position:absolute;right:12px;top:10px;width:164px;height:250px;z-index:5;"></canvas>
           <div class="edu-ddmenu" data-role="ddmenu">
             <div class="edu-mitem">${fromOpt}</div>
             <div class="edu-mitem" data-role="ddtarget">${toOpt}</div>
@@ -351,9 +352,9 @@
               <div class="edu-sw" data-role="sw"><i data-role="swknob"></i></div>
             </div>
           </div>
-          <div style="width:310px;height:190px;border-radius:16px;border:1px solid rgba(255,255,255,0.12);background:rgba(0,0,0,0.45);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;">
-            <div data-role="tv-big" style="font-family:'SF Mono',Menlo,monospace;font-size:38px;font-weight:800;color:#FF5D54;">OFF</div>
-            <div data-role="tv-sub" style="font-size:15px;font-weight:700;direction:rtl;color:rgba(255,255,255,0.75);">${badLbl}</div>
+          <div style="width:310px;height:190px;border-radius:16px;border:1px solid rgba(255,255,255,0.12);background:rgba(0,0,0,0.48);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;">
+            <canvas data-role="weld" width="276" height="126" style="width:276px;height:126px;display:block;"></canvas>
+            <div data-role="tv-sub" style="font-size:15px;font-weight:700;direction:rtl;color:rgba(255,255,255,0.82);">${badLbl}</div>
           </div>
         </div>
         <div class="edu-dock"><span class="edu-hint">${hint}</span></div>`;
@@ -369,7 +370,7 @@
         : [{ k: "X", from: 2.6, to: 1.0 }, { k: "Y", from: 1.0, to: 1.0 }, { k: "Z", from: 0.65, to: 1.0 }];
       html += `
         <div class="edu-win">
-          <canvas data-role="vp" width="624" height="270" style="position:absolute;left:0;top:0;"></canvas>
+          <canvas data-role="vp" width="624" height="270" style="position:absolute;left:0;top:0;width:624px;height:270px;"></canvas>
           <div class="edu-side">
             <div class="edu-shead"><span>${esc(spec?.inspector_title || "Transform")}</span><span>N</span></div>
             ${rows.slice(0, 3).map((r, i) => `
@@ -390,6 +391,51 @@
     html += `${cursorSVG()}</div>`;
     container.innerHTML = html;
     container.__eduSpec = { type, badLbl, okLbl, spec };
+  }
+
+  function drawWeldDemo(cv, fixE) {
+    const ctx = cv.getContext("2d");
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2;
+    const gap = lerp(34, 0, fixE);
+    // Subtle mesh edge lines connected to each vertex
+    ctx.strokeStyle = "rgba(255,255,255,0.28)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(28, 22); ctx.lineTo(cx - gap, cy); ctx.lineTo(28, H - 22);
+    ctx.moveTo(W - 28, 22); ctx.lineTo(cx + gap, cy); ctx.lineTo(W - 28, H - 22);
+    ctx.stroke();
+
+    const merged = fixE > 0.72;
+    const col = merged ? "#3CE067" : "#FF453A";
+    const glow = merged ? "rgba(48,209,88,0.45)" : "rgba(255,59,48,0.45)";
+    ctx.shadowColor = glow; ctx.shadowBlur = 18;
+    ctx.fillStyle = col;
+    if (merged) {
+      ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba(48,209,88,0.65)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.stroke();
+      ctx.font = "700 12px 'SF Mono', Menlo, monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#3CE067";
+      ctx.fillText("1 WELDED VERTEX ✓", cx, H - 8);
+    } else {
+      ctx.beginPath(); ctx.arc(cx - gap, cy, 8.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + gap, cy, 8.5, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.font = "700 12px 'SF Mono', Menlo, monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#FF6B63";
+      ctx.fillText("2 DUPLICATE VERTS", cx, H - 8);
+    }
+  }
+
+  function centerRelativeTo(root, el) {
+    if (!root || !el) return null;
+    const rr = root.getBoundingClientRect();
+    const er = el.getBoundingClientRect();
+    if (!rr.width || !er.width) return null;
+    const sx = root.offsetWidth / rr.width;
+    const sy = root.offsetHeight / rr.height;
+    return { x: (er.left - rr.left + er.width * 0.56) * sx, y: (er.top - rr.top + er.height * 0.52) * sy };
   }
 
   function animateCursor(root, x0, y0, x1, y1, p, clickAt, fadeOutStart) {
@@ -443,7 +489,8 @@
       if (c1) c1.setAttribute("stroke", fixed ? "#30D158" : "#FF453A");
       const sp = root.querySelector('[data-role="sphere"]');
       if (sp) drawNormalSphere(sp, fixE);
-      animateCursor(root, 430, 310, 118, 240, p, 0.56, 0.68);
+      const cPos = centerRelativeTo(root, ddtgt) || { x: 118, y: 240 };
+      animateCursor(root, 430, 310, cPos.x, cPos.y, p, 0.56, 0.68);
       return;
     }
 
@@ -455,12 +502,12 @@
       const knob = root.querySelector('[data-role="swknob"]');
       sw.classList.toggle("on", on);
       knob.style.transform = `translateX(${lerp(0, 26, tE)}px)`;
-      const big = root.querySelector('[data-role="tv-big"]');
+      const wc = root.querySelector('[data-role="weld"]');
+      if (wc) drawWeldDemo(wc, easeInOut((p - 0.50) / 0.22));
       const sub = root.querySelector('[data-role="tv-sub"]');
-      big.textContent = on ? (spec.after_value || "ON") : (spec.before_value || "OFF");
-      big.style.color = on ? "#3CE067" : "#FF5D54";
-      sub.textContent = on ? meta.okLbl : meta.badLbl;
-      animateCursor(root, 560, 290, 428, 184, p, 0.50, 0.64);
+      if (sub) sub.textContent = on ? meta.okLbl : meta.badLbl;
+      const sPos = centerRelativeTo(root, sw) || { x: 428, y: 184 };
+      animateCursor(root, 560, 290, sPos.x, sPos.y, p, 0.50, 0.64);
       return;
     }
 
@@ -498,6 +545,7 @@
       ? spec.menu_items : ["Location", "Rotation", "Scale", "All Transforms"];
     const targetItem = String(spec?.target_item || "Scale");
     const tIdx = Math.max(0, menuItems.indexOf(targetItem));
+    let tEl = null;
     if (menu) {
       let op = 0, sc = 0.9;
       if (p >= 0.30 && p <= 0.64) {
@@ -507,10 +555,13 @@
       menu.style.opacity = op.toFixed(3);
       menu.style.transform = `scale(${sc.toFixed(3)})`;
       menu.querySelectorAll(".edu-mitem").forEach((el) => {
-        el.classList.toggle("on", el.dataset.item === targetItem && p >= 0.48 && p <= 0.63);
+        const isTgt = el.dataset.item === targetItem;
+        if (isTgt) tEl = el;
+        el.classList.toggle("on", isTgt && p >= 0.48 && p <= 0.63);
       });
     }
-    animateCursor(root, 560, 295, 310, 148 + tIdx * 32, p, 0.57, 0.67);
+    const mPos = centerRelativeTo(root, tEl) || { x: 310, y: 148 + tIdx * 32 };
+    animateCursor(root, 560, 295, mPos.x, mPos.y, p, 0.57, 0.67);
   }
 
   window.EduUI = { mount, renderAt };
