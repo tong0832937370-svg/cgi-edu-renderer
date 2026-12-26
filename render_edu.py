@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Neutral bounded wrapper: renders a pre-directed Reel plan.json and uploads to Telegram."""
+from __future__ import annotations
+
+import html
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+WORK_DIR = BASE_DIR / "output"
+
+
+def _esc(text: str) -> str:
+    return html.escape(str(text or ""), quote=True)
+
+
+def _redact(text: str, token: str) -> str:
+    return text.replace(token, "[REDACTED]") if token else text
+
+
+def send_telegram_message(token: str, chat_id: str, text_html: str) -> dict:
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    res = subprocess.run([
+        "curl", "-sS", "-X", "POST", url,
+        "--form-string", f"chat_id={chat_id}",
+        "--form-string", f"text={text_html[:4000]}",
+        "--form-string", "parse_mode=HTML",
+        "--form-string", "disable_web_page_preview=true",
+    ], capture_output=True, text=True, timeout=45)
+    raw = _redact(res.stdout, token)
+    return json.loads(raw) if res.returncode == 0 and raw.strip().startswith("{") else {}
+
+
+def send_telegram_video(token: str, chat_id: str, video_path: Path, caption_html: str, duration_sec: float) -> dict:
+    url = f"https://api.telegram.org/bot{token}/sendVideo"
+    res = subprocess.run([
+        "curl", "-sS", "-X", "POST", url,
+        "--form-string", f"chat_id={chat_id}",
+        "-F", f"video=@{video_path}",
+        "--form-string", f"caption={caption_html[:1000]}",
+        "--form-string", "supports_streaming=true",
+        "--form-string", "width=1080",
+        "--form-string", "height=1920",
+        "--form-string", f"duration={int(round(duration_sec))}",
+        "--form-string", "parse_mode=HTML",
+    ], capture_output=True, text=True, timeout=180)
+    raw = _redact(res.stdout, token)
+    data = json.loads(raw) if res.returncode == 0 and raw.strip().startswith("{") else {}
+    return {"ok": bool(data.get("ok")), "message_id": data.get("result", {}).get("message_id"), "desc": data.get("description", "")}
+
+
+def send_telegram_photo(token: str, chat_id: str, photo_path: Path, caption_html: str) -> dict:
+    url = f"https://api.telegram.org/bot{token}/sendPhoto"
+    res = subprocess.run([
+        "curl", "-sS", "-X", "POST", url,
+        "--form-string", f"chat_id={chat_id}",
+        "-F", f"photo=@{photo_path}",
+        "--form-string", f"caption={caption_html[:1000]}",
+        "--form-string", "parse_mode=HTML",
+    ], capture_output=True, text=True, timeout=60)
+    raw = _redact(res.stdout, token)
+    data = json.loads(raw) if res.returncode == 0 and raw.strip().startswith("{") else {}
+    return {"ok": bool(data.get("ok")), "message_id": data.get("result", {}).get("message_id")}
+
+
+def main() -> int:
+    raw_plan = os.environ.get("PLAN_JSON", "").strip()
+    if not raw_plan:
+        print(json.dumps({"ok": False, "error": "PLAN_JSON missing"}))
+        return 1
+    plan = json.loads(raw_plan)
+    WORK_DIR.mkdir(parents=True, exist_ok=True)
+    plan_path = WORK_DIR / "edu_plan.json"
+    out_mp4 = WORK_DIR / "edu_reel.mp4"
+    plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # Render via neutral auto_reel.py
+    r = subprocess.run(
+        [sys.executable, str(BASE_DIR / "auto_reel.py"), "--plan", str(plan_path), "--out", str(out_mp4)],
+        capture_output=True, text=True,
+    )
+    if r.returncode != 0:
+        print(r.stdout[-2500:], r.stderr[-2500:], file=sys.stderr)
+        return r.returncode
+
+    r_txt = r.stdout
+    json_idx = r_txt.find("{\n") if "{\n" in r_txt else r_txt.find("{")
+    if json_idx > 0:
+        print(r_txt[:json_idx].rstrip(), flush=True)
+    report = json.loads(r_txt[json_idx:])
+
+    token = os.environ.get("TG_BOT_TOKEN", "").strip()
+    media_chat = os.environ.get("TG_MEDIA_CHANNEL_ID", "").strip() or "@Cgimani_news"
+    if not token or os.environ.get("NO_TELEGRAM") == "true":
+        print(json.dumps({"ok": True, "rendered_only": True, "report": report}, ensure_ascii=False))
+        return 0
+
+    title = str(plan.get("cover_title") or "ترفند آموزشی جدید")
+    dur = float(report.get("duration_sec") or 0)
+    size_mb = report.get("size_mb") or 0
+    short_cap = (
+        f"🎓 <b>{_esc(title)}</b>\n"
+        f"مدت: <code>{dur}s</code>  ·  حجم: <code>{size_mb} MB</code>\n"
+        f"کاور اینستا و کپشن قابل کپی در دو پیام بعدی 👇"
+    )
+    vid_res = send_telegram_video(token, media_chat, out_mp4, short_cap, dur)
+    cov_res = {"skipped": True}
+    cover_str = str(report.get("cover_jpg") or "").strip()
+    if cover_str and Path(cover_str).exists():
+        cov_res = send_telegram_photo(token, media_chat, Path(cover_str), "🖼 <b>کاور آماده اینستاگرام (1080×1920 · گرید 4:5 امن)</b>")
+
+    ig_cap = re.sub(r"<[^>]+>", "", str(plan.get("ig_caption") or "")).strip()[:2100]
+    src_url = str(plan.get("edu_source_url") or "").strip()
+    cap_res = {"skipped": True}
+    if ig_cap:
+        msg_html = f"📋 <b>کپشن آموزشی آماده (یک‌لمس کپی):</b>\n<pre>{_esc(ig_cap)}</pre>"
+        if src_url.startswith(("http://", "https://")):
+            msg_html += f'\n🔗 <a href="{_esc(src_url)}">منبع رسمی تأییدشده</a>'
+        cap_res = send_telegram_message(token, media_chat, msg_html)
+
+    print(json.dumps({"ok": bool(vid_res.get("ok")), "video": vid_res, "cover": cov_res, "caption_ok": bool(cap_res.get("ok"))}, ensure_ascii=False))
+    return 0 if vid_res.get("ok") else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

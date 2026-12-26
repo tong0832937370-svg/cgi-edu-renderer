@@ -1,0 +1,11 @@
+character/
+assets/cover_style_1_fallback.jpg
+audio_cache/
+auto_work/
+output/
+__pycache__/
+*.pyc
+*.mp4
+*.jpg
+.env
+.DS_Store

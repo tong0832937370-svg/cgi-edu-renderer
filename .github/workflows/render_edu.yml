@@ -1,0 +1,88 @@
+name: Render Educational Reel
+
+on:
+  workflow_dispatch:
+    inputs:
+      plan_json:
+        description: Pre-directed JSON plan for a single verified educational Reel
+        required: true
+        type: string
+      no_telegram:
+        description: Skip Telegram upload
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edu-render-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout neutral renderer
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Set up Node.js 20 (for JS syntax guardrail)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Cache Playwright Chromium
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
+
+      - name: Install Python dependencies & Chromium
+        run: |
+          pip install -r requirements.txt
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+            python -m playwright install --with-deps chromium
+          else
+            python -m playwright install-deps chromium
+          fi
+
+      - name: Fetch private character poses ephemerally (never stored in public repo)
+        env:
+          PRIVATE_ASSETS_TOKEN: ${{ secrets.PRIVATE_ASSETS_TOKEN }}
+        run: |
+          set -e
+          mkdir -p character assets /tmp/priv_tar
+          curl -sSfL -H "Authorization: Bearer $PRIVATE_ASSETS_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/tong0832937370-svg/cgi-radar/tarball/main" \
+            -o /tmp/priv_tar/repo.tar.gz
+          tar -xzf /tmp/priv_tar/repo.tar.gz -C /tmp/priv_tar --wildcards "*/character/*" "*/assets/cover_style_1_fallback.jpg"
+          ROOT="$(find /tmp/priv_tar -maxdepth 1 -mindepth 1 -type d | head -n 1)"
+          cp -r "$ROOT/character/." character/
+          cp "$ROOT/assets/cover_style_1_fallback.jpg" assets/cover_style_1_fallback.jpg 2>/dev/null || true
+          rm -rf /tmp/priv_tar
+          test -f character/pose_catalog.json
+          echo "Loaded $(ls character | wc -l) character asset entries ephemerally."
+
+      - name: Render & upload educational Reel
+        env:
+          PLAN_JSON: ${{ inputs.plan_json }}
+          NO_TELEGRAM: ${{ inputs.no_telegram }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPSEEK_BASE_URL: https://api.avalai.ir/v1
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_MEDIA_CHANNEL_ID: ${{ secrets.TG_MEDIA_CHANNEL_ID }}
+        run: python render_edu.py
