@@ -36,21 +36,53 @@ def send_telegram_message(token: str, chat_id: str, text_html: str) -> dict:
 
 
 def send_telegram_video(token: str, chat_id: str, video_path: Path, caption_html: str, duration_sec: float) -> dict:
+    import time
+    size_mb = video_path.stat().st_size / (1024 * 1024) if video_path.exists() else 0.0
+    print(f"[TG UPLOAD] Uploading {video_path.name} ({size_mb:.2f} MB, {duration_sec:.1f}s) to {chat_id}...", flush=True)
+    if size_mb > 48.0:
+        compressed = video_path.with_name(video_path.stem + "_tg.mp4")
+        print(f"[TG UPLOAD] File > 48 MB ({size_mb:.2f} MB) — compressing with CRF 26...", flush=True)
+        subprocess.run([
+            "ffmpeg", "-y", "-i", str(video_path),
+            "-c:v", "libx264", "-crf", "26", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", str(compressed),
+        ], check=False)
+        if compressed.exists() and compressed.stat().st_size > 100_000:
+            video_path = compressed
+            size_mb = video_path.stat().st_size / (1024 * 1024)
+            print(f"[TG UPLOAD] Compressed size: {size_mb:.2f} MB", flush=True)
+
     url = f"https://api.telegram.org/bot{token}/sendVideo"
-    res = subprocess.run([
-        "curl", "-sS", "-X", "POST", url,
-        "--form-string", f"chat_id={chat_id}",
-        "-F", f"video=@{video_path}",
-        "--form-string", f"caption={caption_html[:1000]}",
-        "--form-string", "supports_streaming=true",
-        "--form-string", "width=1080",
-        "--form-string", "height=1920",
-        "--form-string", f"duration={int(round(duration_sec))}",
-        "--form-string", "parse_mode=HTML",
-    ], capture_output=True, text=True, timeout=180)
-    raw = _redact(res.stdout, token)
-    data = json.loads(raw) if res.returncode == 0 and raw.strip().startswith("{") else {}
-    return {"ok": bool(data.get("ok")), "message_id": data.get("result", {}).get("message_id"), "desc": data.get("description", "")}
+    last_err = ""
+    for attempt in range(1, 4):
+        res = subprocess.run([
+            "curl", "-sS", "--http1.1", "--retry", "2", "--retry-delay", "3",
+            "-m", "300", "-X", "POST", url,
+            "--form-string", f"chat_id={chat_id}",
+            "-F", f"video=@{video_path}",
+            "--form-string", f"caption={caption_html[:1000]}",
+            "--form-string", "supports_streaming=true",
+            "--form-string", "width=1080",
+            "--form-string", "height=1920",
+            "--form-string", f"duration={int(round(duration_sec))}",
+            "--form-string", "parse_mode=HTML",
+        ], capture_output=True, text=True, timeout=320)
+        raw = _redact(res.stdout or "", token)
+        err = _redact(res.stderr or "", token)
+        print(f"[TG UPLOAD] attempt {attempt}/3 rc={res.returncode} stdout_len={len(raw)} stderr={err[:160]}", flush=True)
+        if res.returncode == 0 and raw.strip().startswith("{"):
+            data = json.loads(raw)
+            if data.get("ok"):
+                return {"ok": True, "message_id": data.get("result", {}).get("message_id"), "size_mb": round(size_mb, 2)}
+            last_err = str(data.get("description") or raw[:180])
+            print(f"[TG UPLOAD] API rejected: {last_err}", flush=True)
+            # Retry plain caption if HTML entity error
+            if "parse entities" in last_err.lower():
+                caption_html = re.sub(r"<[^>]+>", "", caption_html)
+        else:
+            last_err = err[:180] or f"rc={res.returncode}"
+        time.sleep(3 * attempt)
+    return {"ok": False, "message_id": None, "desc": last_err, "size_mb": round(size_mb, 2)}
 
 
 def send_telegram_photo(token: str, chat_id: str, photo_path: Path, caption_html: str) -> dict:
@@ -109,13 +141,16 @@ def main() -> int:
     )
     vid_res = send_telegram_video(token, media_chat, out_mp4, short_cap, dur)
     cov_res = {"skipped": True}
+    cap_res = {"skipped": True}
+    if not vid_res.get("ok"):
+        print(json.dumps({"ok": False, "video": vid_res, "note": "Skipped cover/caption because video upload failed"}, ensure_ascii=False))
+        return 1
     cover_str = str(report.get("cover_jpg") or "").strip()
     if cover_str and Path(cover_str).exists():
         cov_res = send_telegram_photo(token, media_chat, Path(cover_str), "🖼 <b>کاور آماده اینستاگرام (1080×1920 · گرید 4:5 امن)</b>")
 
     ig_cap = re.sub(r"<[^>]+>", "", str(plan.get("ig_caption") or "")).strip()[:2100]
     src_url = str(plan.get("edu_source_url") or "").strip()
-    cap_res = {"skipped": True}
     if ig_cap:
         msg_html = f"📋 <b>کپشن آموزشی آماده (یک‌لمس کپی):</b>\n<pre>{_esc(ig_cap)}</pre>"
         if src_url.startswith(("http://", "https://")):
