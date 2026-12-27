@@ -959,8 +959,10 @@ def render_plan(plan_path: Path, out_mp4: Path, force_tts: bool = False, reuse_a
     js_report = {}
     og_count = 0
     for i, sc in enumerate(scenes):
-        if sc.get("custom_canvas_js"):
-            ok, reason = validate_custom_js(sc["custom_canvas_js"])
+        raw_cjs = sc.get("custom_canvas_js") or sc.get("custom_js")
+        if raw_cjs:
+            sc["custom_canvas_js"] = raw_cjs
+            ok, reason = validate_custom_js(raw_cjs)
             js_report[sc.get("id", f"s{i}")] = reason
             if not ok:
                 print(f"[GUARDRAIL] Rejected custom_canvas_js on scene '{sc.get('id')}' ({reason}) -> widget '{sc.get('widget', 'signal')}'")
