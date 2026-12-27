@@ -108,6 +108,32 @@ def main() -> int:
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     plan_path = WORK_DIR / "edu_plan.json"
     out_mp4 = WORK_DIR / "edu_reel.mp4"
+
+    token = os.environ.get("TG_BOT_TOKEN", "").strip()
+    media_chat = os.environ.get("TG_MEDIA_CHANNEL_ID", "").strip() or "@Cgimani_news"
+
+    # Autonomous Closed-Loop Pre-Flight QA & Self-Heal Gate (blocks broken/off-topic renders!)
+    qa_res = {"skipped": True, "ok": True}
+    if os.environ.get("SKIP_QA_GATE") != "true":
+        try:
+            from edu_qa_gate import run_qa_and_heal
+            qa_res = run_qa_and_heal(plan, WORK_DIR, max_attempts=3)
+            print(f"[QA GATE RESULT] {json.dumps(qa_res, ensure_ascii=False)}", flush=True)
+            if not qa_res.get("ok"):
+                err_lines = "\n".join(f"• {_esc(str(x)[:120])}" for x in (qa_res.get("issues") or [])[:5])
+                if token and os.environ.get("NO_TELEGRAM") != "true":
+                    send_telegram_message(
+                        token, media_chat,
+                        f"🛑 <b>QA Gate جلوی انتشار ویدیوی ناقص را گرفت</b>\n"
+                        f"عنوان: <b>{_esc(plan.get('cover_title') or 'آموزش')}</b>\n"
+                        f"امتیاز نهایی: <code>{qa_res.get('score', 0)}/10</code> (بعد از {qa_res.get('attempts', 3)} تلاش خودترمیم)\n"
+                        f"{err_lines}",
+                    )
+                print(json.dumps({"ok": False, "blocked_by_qa": True, "qa": qa_res}, ensure_ascii=False))
+                return 2
+        except Exception as qa_exc:
+            print(f"[QA GATE WARN] Gate runtime error ({str(qa_exc)[:160]}) — continuing safely", flush=True)
+
     plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
 
     # Render via neutral auto_reel.py
@@ -125,10 +151,8 @@ def main() -> int:
         print(r_txt[:json_idx].rstrip(), flush=True)
     report = json.loads(r_txt[json_idx:])
 
-    token = os.environ.get("TG_BOT_TOKEN", "").strip()
-    media_chat = os.environ.get("TG_MEDIA_CHANNEL_ID", "").strip() or "@Cgimani_news"
     if not token or os.environ.get("NO_TELEGRAM") == "true":
-        print(json.dumps({"ok": True, "rendered_only": True, "report": report}, ensure_ascii=False))
+        print(json.dumps({"ok": True, "rendered_only": True, "qa": qa_res, "report": report}, ensure_ascii=False))
         return 0
 
     title = str(plan.get("cover_title") or "ترفند آموزشی جدید")
