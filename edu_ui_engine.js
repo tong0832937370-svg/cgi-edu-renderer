@@ -80,10 +80,10 @@
       .e2-pill {
         font-size: 13.5px; font-weight: 700; padding: 6px 14px; border-radius: 999px;
         direction: rtl; display: inline-flex; align-items: center; gap: 7px;
-        border: 1px solid rgba(255,69,58,0.42);
-        background: linear-gradient(180deg, rgba(255,59,48,0.22) 0%, rgba(255,59,48,0.09) 100%);
-        box-shadow: inset 0 1px 0 rgba(255,150,145,0.32), 0 6px 18px rgba(255,59,48,0.18);
-        color: #FF7870;
+        border: 1px solid rgba(255,75,64,0.46);
+        background: linear-gradient(180deg, rgba(255,75,64,0.22) 0%, rgba(255,75,64,0.09) 100%);
+        box-shadow: inset 0 1px 0 rgba(255,155,148,0.30), 0 6px 18px rgba(255,75,64,0.18);
+        color: #FF8279;
       }
       .e2-pill.ok {
         border-color: rgba(48,209,88,0.48);
@@ -303,7 +303,11 @@
       const yy = lerp(100, H - 22, j / 4);
       ctx.beginPath(); ctx.moveTo(22, yy); ctx.lineTo(W - 22, yy); ctx.stroke();
     }
-    ctx.strokeStyle = "rgba(255,59,48,0.42)"; ctx.lineWidth = 1.4;
+    const accH = String(window.__EDU_ACCENT || "").replace("#", "");
+    const hLine = accH.length === 6
+      ? `rgba(${parseInt(accH.slice(0,2),16)},${parseInt(accH.slice(2,4),16)},${parseInt(accH.slice(4,6),16)},0.46)`
+      : "rgba(255,59,48,0.42)";
+    ctx.strokeStyle = hLine; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(28, cy + 48); ctx.lineTo(W - 28, cy + 48); ctx.stroke();
 
     const bw = 258, bh = 132;
