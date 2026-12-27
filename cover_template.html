@@ -58,11 +58,19 @@
   }
   #sub-txt:empty { display: none; }
   .hero-accent {
-    color: #FF453A;
+    color: var(--acc, #FF453A);
     text-shadow:
-      0 0 22px rgba(255,59,48,0.88),
-      0 0 58px rgba(255,59,48,0.48),
+      0 0 22px var(--acc-glow-a, rgba(255,59,48,0.88)),
+      0 0 58px var(--acc-glow-b, rgba(255,59,48,0.48)),
       0 10px 30px rgba(0,0,0,0.92);
+  }
+  /* Minimal Edu texture overlay (only dot-grid + warm #0E0D0C base, zero layout change!) */
+  #edu-grid {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none; display: none;
+    background-image:
+      radial-gradient(circle at 80% 18%, var(--acc-glow-b, rgba(255,122,0,0.22)) 0%, transparent 48%),
+      radial-gradient(var(--acc-dot, rgba(255,165,90,0.16)) 1.6px, transparent 1.6px);
+    background-size: 100% 100%, 38px 38px;
   }
   #handle-wrap {
     position: absolute; left: 0; right: 0; bottom: 335px;
@@ -78,6 +86,7 @@
 <body>
 <div id="stage">
   <img id="bg-art" />
+  <div id="edu-grid"></div>
   <div id="top-scrim"></div>
   <div id="bot-scrim"></div>
   <div id="headline-wrap">
@@ -92,6 +101,20 @@
 const C = __COVER_DATA__;
 if (C.bg_src) document.getElementById("bg-art").src = C.bg_src;
 document.getElementById("handle-txt").textContent = C.handle || "CGIMANI";
+if (C.theme === "edu" || C.accent) {
+  const acc = String(C.accent || "#FF7A00").trim();
+  const h = acc.replace("#", "");
+  const r = h.length === 6 ? parseInt(h.slice(0,2),16) : 255;
+  const g = h.length === 6 ? parseInt(h.slice(2,4),16) : 122;
+  const b = h.length === 6 ? parseInt(h.slice(4,6),16) : 0;
+  const st = document.getElementById("stage");
+  st.style.background = "#0E0D0C";
+  st.style.setProperty("--acc", acc);
+  st.style.setProperty("--acc-glow-a", `rgba(${r},${g},${b},0.85)`);
+  st.style.setProperty("--acc-glow-b", `rgba(${r},${g},${b},0.34)`);
+  st.style.setProperty("--acc-dot", `rgba(${r},${g},${b},0.18)`);
+  document.getElementById("edu-grid").style.display = "block";
+}
 
 const heroEl = document.getElementById("hero-txt");
 const line = String(C.hero || "").trim();

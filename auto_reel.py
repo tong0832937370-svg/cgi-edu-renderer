@@ -195,18 +195,22 @@ def fetch_og_image(article_url: str) -> str:
         return ""
 
 
-def generate_ai_cover_bg(concept: str, out_jpg: Path) -> str:
-    """Generate a unique topic-specific Style 1 Swiss-minimal crimson-red 3D cover background via AvalAI."""
+def generate_ai_cover_bg(concept: str, out_jpg: Path, accent_hex: str = "#FF3B30", theme: str = "") -> str:
+    """Generate a unique topic-specific Style 1 Swiss-minimal 3D cover background via AvalAI."""
     fallback_path = BASE_DIR / "assets" / "cover_style_1_fallback.jpg"
     clean_concept = re.sub(r"\s+", " ", str(concept or "")).strip()[:360]
+    acc = accent_hex if (isinstance(accent_hex, str) and accent_hex.startswith("#") and len(accent_hex) == 7) else "#FF3B30"
+    is_edu = theme == "edu" or acc.upper() != "#FF3B30"
+    bg_hex = "#0E0D0C" if is_edu else "#000000"
+    bg_desc = "deep warm charcoal obsidian (#0E0D0C)" if is_edu else "pitch-black (#000000)"
     if not clean_concept:
-        clean_concept = "one single sculptural crimson-red (#FF3B30) exploded cinema camera lens with subtle glowing red wireframe accents"
+        clean_concept = f"one single sculptural ({acc}) exploded cinema camera lens with subtle glowing wireframe accents"
 
     master_prompt = (
-        "Vertical 9:16 ultra-minimal Swiss editorial poster artwork on an edge-to-edge solid opaque pitch-black (#000000) background filling 100% of the canvas. "
-        "Completely empty solid black negative space in the upper 45% AND in the lower 22% (zero geometry touching the top headline or bottom brand area). "
+        f"Vertical 9:16 ultra-minimal Swiss editorial poster artwork on an edge-to-edge solid opaque {bg_desc} background filling 100% of the canvas. "
+        "Completely empty solid dark negative space in the upper 45% AND in the lower 22% (zero geometry touching the top headline or bottom brand area). "
         f"Centered compactly in the middle-lower safe band (y=47% to y=78%, comfortably inside the 4:5 Instagram profile-grid safe area): {clean_concept}. "
-        "Dramatic museum-grade studio rim lighting, sleek crimson-red (#FF3B30) sculptural 3D form blended with crisp glowing red wireframe accents, soft red bloom falloff into pure pitch black. "
+        f"Dramatic museum-grade studio rim lighting, sleek ({acc}) sculptural 3D form blended with crisp glowing wireframe accents, soft color bloom falloff into {bg_hex}. "
         "NO checkerboard, NO transparency pattern, NO margins, NO background grid, NO dust particles, NO borders, NO frames, NO text, NO letters, NO numbers, NO watermarks, NO logos."
     )
     key = load_env("DEEPSEEK_API_KEY") or load_env("AVALAI_API_KEY")
@@ -1044,10 +1048,15 @@ def render_plan(plan_path: Path, out_mp4: Path, force_tts: bool = False, reuse_a
         "-map", "[outa]", "-t", f"{total_dur:.3f}", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", str(final_audio),
     ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
 
+    plan_theme = str(plan.get("theme") or "").strip().lower()
+    plan_accent = str(plan.get("accent") or "").strip()
+    if not (plan_accent.startswith("#") and len(plan_accent) == 7):
+        plan_accent = "#FF3B30"
     for sc in scenes:
-        sc["accent"] = "#FF3B30"
+        sc["accent"] = str(sc.get("accent") or plan_accent) if plan_theme == "edu" else "#FF3B30"
     payload = {
         "fps": FPS, "brand_handle": "CGIMANI",
+        "theme": plan_theme, "accent": plan_accent,
         "scenes": scenes, "chunks": chunks, "rms": rms_env, "zcr": zcr_env,
         "pose_catalog": pose_catalog, "auto_frame": {},
     }
@@ -1213,7 +1222,7 @@ def render_plan(plan_path: Path, out_mp4: Path, force_tts: bool = False, reuse_a
                 lead_news = news_list[0] if news_list else {}
                 cover_bg_jpg = run_dir / "cover_bg.jpg"
                 concept = str(plan.get("cover_art_prompt") or lead_news.get("visual_brief") or "").strip()
-                bg_uri = generate_ai_cover_bg(concept, cover_bg_jpg)
+                bg_uri = generate_ai_cover_bg(concept, cover_bg_jpg, accent_hex=plan_accent, theme=plan_theme)
                 raw_title = str(plan.get("cover_title") or lead_news.get("title") or "اخبار سه‌بعدی").strip()
                 short_title = " ".join(raw_title.split()[:4])
                 raw_sub = str(plan.get("cover_subtitle") or lead_news.get("subtitle") or "").strip()
@@ -1224,6 +1233,8 @@ def render_plan(plan_path: Path, out_mp4: Path, force_tts: bool = False, reuse_a
                     "accent_word": str(plan.get("cover_accent") or "").strip()[:18],
                     "handle": "CGIMANI",
                     "bg_src": bg_uri,
+                    "theme": plan_theme,
+                    "accent": plan_accent,
                 }
                 c_html = run_dir / "render_cover.html"
                 c_html.write_text(

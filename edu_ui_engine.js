@@ -25,11 +25,29 @@
   const esc = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
   const STYLE_ID = "edu-ui-v2-styles";
+  function _accCss(cssText) {
+    const acc = String(window.__EDU_ACCENT || "").trim();
+    if (!/^#[0-9a-f]{6}$/i.test(acc) || acc.toUpperCase() === "#FF3B30") return cssText;
+    const h = acc.replace("#", "");
+    const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+    const lite = `rgb(${Math.min(255,r+48)},${Math.min(255,g+48)},${Math.min(255,b+48)})`;
+    return cssText
+      .replaceAll("#FF3B30", acc)
+      .replaceAll("#FF4D42", lite)
+      .replaceAll("#FF594F", lite)
+      .replaceAll("#FF7870", lite)
+      .replaceAll("255,59,48", `${r},${g},${b}`)
+      .replaceAll("255,69,58", `${r},${g},${b}`)
+      .replaceAll("255,150,145", `${Math.min(255,r+70)},${Math.min(255,g+70)},${Math.min(255,b+70)}`)
+      .replaceAll("255,140,130", `${Math.min(255,r+70)},${Math.min(255,g+70)},${Math.min(255,b+70)}`)
+      .replaceAll("#6F0F0A", `rgb(${Math.floor(r*0.42)},${Math.floor(g*0.42)},${Math.floor(b*0.42)})`);
+  }
+
   function ensureStyles() {
     if (document.getElementById(STYLE_ID)) return;
     const st = document.createElement("style");
     st.id = STYLE_ID;
-    st.textContent = `
+    st.textContent = _accCss(`
       .e2-root {
         position: relative; width: 880px; height: 396px;
         font-family: "Vazirmatn", "Estedad", sans-serif; color: #FFFFFF;
@@ -257,7 +275,7 @@
         border: 2.5px solid #FF4D42; background: rgba(255,59,48,0.18);
         transform: translate(-50%, -50%) scale(0.2); opacity: 0; z-index: 45; pointer-events: none;
       }
-    `;
+    `);
     document.head.appendChild(st);
   }
 

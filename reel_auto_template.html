@@ -286,8 +286,29 @@
 const D = __REEL_DATA__;
 const FPS = D.fps || 25;
 const POSES = D.pose_catalog || {};
-const GLOBAL_THEME = "#FF3B30";
+const GLOBAL_THEME = (D.accent && /^#[0-9a-f]{6}$/i.test(D.accent)) ? D.accent : "#FF3B30";
 const PAGE_HANDLE = "CGIMANI";
+window.__EDU_ACCENT = (D.theme === "edu" || GLOBAL_THEME.toUpperCase() !== "#FF3B30") ? GLOBAL_THEME : "";
+if (D.theme === "edu" || GLOBAL_THEME.toUpperCase() !== "#FF3B30") {
+  const h = GLOBAL_THEME.replace("#", "");
+  const r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+  document.documentElement.style.setProperty("--accent", GLOBAL_THEME);
+  const stEl = document.getElementById("stage");
+  if (stEl) {
+    stEl.style.backgroundColor = "#0E0D0C";
+    stEl.style.backgroundImage =
+      `radial-gradient(circle at 80% 14%, rgba(${r},${g},${b},0.16) 0%, rgba(0,0,0,0) 48%),` +
+      `radial-gradient(rgba(${r},${g},${b},0.14) 1.5px, transparent 1.5px)`;
+    stEl.style.backgroundSize = "100% 100%, 38px 38px";
+  }
+  const dyn = document.createElement("style");
+  dyn.textContent = `
+    #cta-pill { background: linear-gradient(135deg, ${GLOBAL_THEME} 0%, rgba(${r},${g},${b},0.78) 100%) !important; box-shadow: 0 0 46px rgba(${r},${g},${b},0.58) !important; }
+    #floor-glow, .floor-glow { background: radial-gradient(ellipse, rgba(${r},${g},${b},0.36) 0%, rgba(${r},${g},${b},0.12) 46%, rgba(0,0,0,0) 74%) !important; }
+    .word-on, .hl-word { color: ${GLOBAL_THEME} !important; text-shadow: 0 0 18px rgba(${r},${g},${b},0.85), 0 0 48px rgba(${r},${g},${b},0.48) !important; }
+  `;
+  document.head.appendChild(dyn);
+}
 
 function clamp(v, a = 0, b = 1) { return Math.max(a, Math.min(b, v)); }
 function easeOutCubic(x) { x = clamp(x); return 1 - Math.pow(1 - x, 3); }
