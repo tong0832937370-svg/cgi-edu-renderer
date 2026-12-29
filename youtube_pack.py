@@ -82,7 +82,7 @@ def render_youtube_thumbnail(
             art_crop = out_jpg.with_name(out_jpg.stem + "_art_src.jpg")
             im = Image.open(cp).convert("RGB")
             w, h = im.size
-            im.crop((0, int(h * 0.08), w, int(h * 0.68))).resize((760, 720), Image.Resampling.LANCZOS).save(art_crop, quality=92)
+            im.crop((0, int(h * 0.34), w, int(h * 0.90))).resize((760, 720), Image.Resampling.LANCZOS).save(art_crop, quality=92)
             art_uri = art_crop.resolve().as_uri()
 
     font_css = ""
@@ -109,7 +109,8 @@ def render_youtube_thumbnail(
       .art-fallback{{position:absolute;left:-60px;top:60px;width:620px;height:620px;border-radius:50%;
         background:radial-gradient(circle,{accent}55 0%,{accent}18 42%,transparent 72%);border:2px solid {accent}55;}}
       .fade{{position:absolute;inset:0;
-        background:linear-gradient(270deg,{bg_hex} 0%,{bg_hex} 40%,rgba(14,13,12,0.84) 56%,rgba(14,13,12,0.14) 78%,rgba(14,13,12,0.28) 100%),
+        background:linear-gradient(270deg,{bg_hex} 0%,{bg_hex} 40%,rgba(14,13,12,0.84) 56%,rgba(14,13,12,0.12) 78%,rgba(14,13,12,0.22) 100%),
+          linear-gradient(180deg,rgba(14,13,12,0.88) 0%,rgba(14,13,12,0.0) 18%,rgba(14,13,12,0.0) 84%,rgba(14,13,12,0.68) 100%),
           radial-gradient(circle at 84% 50%,{accent}26 0%,transparent 45%);}}
       .bar{{position:absolute;right:0;top:0;bottom:0;width:12px;background:linear-gradient(180deg,{accent},#FFB057 100%);}}
       .content{{position:relative;z-index:3;width:690px;height:100%;margin-right:58px;display:flex;flex-direction:column;justify-content:center;gap:26px;}}
