@@ -181,24 +181,19 @@ def main() -> int:
             msg_html += f'\n🔗 <a href="{_esc(src_url)}">منبع رسمی تأییدشده</a>'
         cap_res = send_telegram_message(token, media_chat, msg_html)
 
-    # YouTube 16:9 Thumbnail + SEO Title/Description/Tags (Edu Orange theme)
+    # YouTube Shorts SEO Title/Description/Tags (uses existing untouched 9:16 cover!)
     yt_res = {"skipped": True}
     try:
-        from youtube_pack import build_youtube_seo, render_youtube_thumbnail
-        yt_thumb = WORK_DIR / "edu_yt_thumb.jpg"
-        yt_thumb_ok = render_youtube_thumbnail(
-            plan, yt_thumb, cover_jpg=cover_str or None, is_edu=True, fonts_dir=BASE_DIR / "fonts"
-        )
-        yt_t_res = send_telegram_photo(token, media_chat, yt_thumb, "📺 <b>تامنیل یوتیوب آموزش (1280×720 · 16:9)</b>") if yt_thumb_ok else {}
+        from youtube_pack import build_youtube_seo
         yt_seo = build_youtube_seo(plan, is_edu=True)
         yt_msg = (
-            f"📺 <b>پک آماده یوتیوب (یک‌لمس کپی):</b>\n\n"
+            f"📺 <b>پک آماده یوتیوب شورتس (یک‌لمس کپی · کاور همون عمودی 9:16 بالا):</b>\n\n"
             f"<b>عنوان:</b>\n<pre>{_esc(yt_seo['title'])}</pre>\n\n"
             f"<b>دیسکریپشن:</b>\n<pre>{_esc(yt_seo['description'])}</pre>\n\n"
             f"<b>تگ‌ها:</b>\n<pre>{_esc(yt_seo['tags'])}</pre>"
         )
         yt_c_res = send_telegram_message(token, media_chat, yt_msg)
-        yt_res = {"ok": bool(yt_c_res.get("ok")), "thumb_ok": bool(yt_t_res.get("ok"))}
+        yt_res = {"ok": bool(yt_c_res.get("ok")), "mode": "shorts"}
     except Exception as yt_exc:
         yt_res = {"ok": False, "error": str(yt_exc)[:160]}
 
