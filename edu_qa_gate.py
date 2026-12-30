@@ -288,7 +288,7 @@ def _gemini_vision_critic(
     img_b64 = base64.b64encode(sheet_path.read_bytes()).decode("ascii")
     prompt = (
         "You are a strict Senior Motion-Design QA Critic auditing a 4-frame contact sheet "
-        "(BEFORE, OPEN, ACTION, AFTER) for an automated Persian CGI/3D/AI tutorial Reel.\n"
+        "(BEFORE, OPEN, ACTION, AFTER) for an automated English CGI/3D/AI tutorial Short.\n"
         f"VERIFIED TRICK:\n- Tool: {ctx['tool']}\n- Title: {ctx['title']}\n- Narration: {ctx['narration'][:500]}\n"
         f"CURRENT ui_demo JSON:\n{json.dumps(cur_demo, ensure_ascii=False)}\n"
         f"AUTOMATED DOM ISSUES: {json.dumps(dom_issues, ensure_ascii=False)}\n\n"
@@ -342,18 +342,18 @@ def _gemini_vision_critic(
 
 def _safe_workflow_fallback(ctx: dict[str, str]) -> dict[str, Any]:
     tool = ctx["tool"] or "CGI TOOL"
-    title = ctx["title"][:34] or "آموزش جدید"
-    parts = [s.strip() for s in re.split(r"(?<=[!؟\n])|(?<=\.)\s+", ctx["narration"]) if s.strip()]
+    title = ctx["title"][:34] or "Quick 3D Trick"
+    parts = [s.strip() for s in re.split(r"(?<=[!?\n])|(?<=\.)\s+", ctx["narration"]) if s.strip()]
     return {
         "type": "workflow_steps",
         "app": tool[:24],
         "path": title[:40],
-        "before_label": "مراحل اجرا",
-        "after_label": "آماده استفاده",
+        "before_label": "Steps",
+        "after_label": "Ready",
         "steps": [
-            {"tag": "STEP 01", "title": f"باز کردن {tool[:18]}", "sub": (parts[0][:38] if parts else tool)},
+            {"tag": "STEP 01", "title": f"Open {tool[:18]}", "sub": (parts[0][:38] if parts else tool)},
             {"tag": "STEP 02", "title": title[:32], "sub": (parts[1][:38] if len(parts) > 1 else ctx["subtitle"][:38])},
-            {"tag": "STEP 03", "title": "بررسی نتیجه نهایی", "sub": "اعمال و ذخیره ✓"},
+            {"tag": "STEP 03", "title": "Verify final result", "sub": "Applied & ready ✓"},
         ],
     }
 

@@ -283,19 +283,23 @@ def get_or_synth_tts(
     if reuse_path and reuse_path.exists() and not force:
         return reuse_path, False
 
-    # Lock voice & run Ravan-style Persian TTS prep deterministically so every reel sounds identical!
+    # Lock voice & run Persian TTS prep ONLY for Persian text (skip for English Reels!)
     voice = load_env("LOCKED_TTS_VOICE") or "Puck"
     model = load_env("LOCKED_TTS_MODEL") or model or "gemini-3.8-flash-tts"
     norm_text = " ".join(narration.strip().split())
-    try:
-        import tts_prep
-        before_q = tts_prep.check_tts_readiness(norm_text)
-        if before_q["score"] < 95:
-            norm_text = tts_prep.prepare_for_tts(norm_text)
-        after_q = tts_prep.check_tts_readiness(norm_text)
-        print(f"      [TTS PREP] Ravan readiness: {before_q['score']} -> {after_q['score']}/100 ({after_q['status']})", flush=True)
-    except Exception:
-        pass
+    is_en = bool(re.search(r"[A-Za-z]", norm_text)) and not bool(re.search(r"[\u0600-\u06FF]", norm_text))
+    if not is_en:
+        try:
+            import tts_prep
+            before_q = tts_prep.check_tts_readiness(norm_text)
+            if before_q["score"] < 95:
+                norm_text = tts_prep.prepare_for_tts(norm_text)
+            after_q = tts_prep.check_tts_readiness(norm_text)
+            print(f"      [TTS PREP] Ravan readiness: {before_q['score']} -> {after_q['score']}/100 ({after_q['status']})", flush=True)
+        except Exception:
+            pass
+    else:
+        print(f"      [TTS PREP] English narration detected ({len(norm_text.split())} words) — native mode", flush=True)
 
     digest = hashlib.sha256(f"{model}|{voice}|v3_pure|{norm_text}".encode("utf-8")).hexdigest()[:16]
     wav_path = CACHE_DIR / f"vo_{digest}.wav"
@@ -390,13 +394,14 @@ def get_or_synth_tts(
         print(f"[TTS retry] {cur_model} failed ({str(last_tts_err)[:100]}) -> trying next model...", flush=True)
 
     if res is None:
-        # Automatic zero-downtime fallback to free Persian edge-tts so a reel NEVER fails!
-        print(f"[TTS fallback] Gemini failed ({str(last_tts_err)[:120]}) -> using edge-tts fa-IR-FaridNeural", flush=True)
+        # Automatic zero-downtime fallback to free edge-tts (English or Persian) so a reel NEVER fails!
+        edge_voice = "en-US-AndrewNeural" if is_en else "fa-IR-FaridNeural"
+        print(f"[TTS fallback] Gemini failed ({str(last_tts_err)[:120]}) -> using edge-tts {edge_voice}", flush=True)
         tmp_mp3 = wav_path.with_suffix(".mp3")
         try:
             import asyncio, edge_tts
             async def _gen_edge() -> None:
-                await edge_tts.Communicate(norm_text, voice="fa-IR-FaridNeural", rate="+6%").save(str(tmp_mp3))
+                await edge_tts.Communicate(norm_text, voice=edge_voice, rate="+8%" if is_en else "+6%").save(str(tmp_mp3))
             asyncio.run(_gen_edge())
             subprocess.run(
                 ["ffmpeg", "-y", "-i", str(tmp_mp3), "-ar", "24000", "-ac", "1", "-c:a", "pcm_s16le", str(wav_path)],
@@ -636,13 +641,15 @@ def align_scenes_and_words_with_scribe(
             ["ffmpeg", "-y", "-i", str(wav_path), "-ar", "16000", "-ac", "1", "-b:a", "32k", str(tmp_mp3)],
             check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
+        all_txt = " ".join(str(s.get("text") or "") for s in scenes)
+        scribe_lang = "en" if (re.search(r"[A-Za-z]", all_txt) and not re.search(r"[\u0600-\u06FF]", all_txt)) else "fa"
         for mdl in ("scribe_v2", "scribe_v3"):
             cmd = [
                 "curl", "-sS", "-m", "35", "-X", "POST", f"{base}/audio/transcriptions",
                 "-H", f"Authorization: Bearer {key}",
                 "-F", f"file=@{tmp_mp3}",
                 "-F", f"model={mdl}",
-                "-F", "language=fa",
+                "-F", f"language={scribe_lang}",
                 "-F", "response_format=verbose_json",
                 "-F", "timestamp_granularities[]=word",
             ]
@@ -674,15 +681,16 @@ def align_scenes_and_words_with_scribe(
                     usage_tracker.record_stt_usage(mdl, total_dur)
                 except Exception:
                     pass
-                # Guardrail: detect & warn if TTS ever leaks leading English tokens before Persian narration
+                # Guardrail: detect & warn if TTS ever leaks leading English tokens before Persian narration (Persian scripts only!)
                 exp_first = [_norm_align_tok(t) for t in scenes[0].get("text", "").split()[:3]]
-                lead_latin = sum(1 for w in w_words[:6] if re.fullmatch(r"[A-Za-z]+", w["text"]))
-                if lead_latin >= 3 and len(exp_first) >= 2:
-                    for j in range(1, min(len(w_words) - 1, 65)):
-                        if w_words[j]["norm"] == exp_first[0] and w_words[j + 1]["norm"] == exp_first[1]:
-                            print(f"[SCRIBE GUARDRAIL] Detected leaked leading prompt ({j} tokens, {w_words[j]['start']:.2f}s)!", flush=True)
-                            w_words = w_words[j:]
-                            break
+                if scribe_lang == "fa":
+                    lead_latin = sum(1 for w in w_words[:6] if re.fullmatch(r"[A-Za-z]+", w["text"]))
+                    if lead_latin >= 3 and len(exp_first) >= 2:
+                        for j in range(1, min(len(w_words) - 1, 65)):
+                            if w_words[j]["norm"] == exp_first[0] and w_words[j + 1]["norm"] == exp_first[1]:
+                                print(f"[SCRIBE GUARDRAIL] Detected leaked leading prompt ({j} tokens, {w_words[j]['start']:.2f}s)!", flush=True)
+                                w_words = w_words[j:]
+                                break
                 # If Scribe hears a repeated second pass of the script, slice w_words cleanly BEFORE the repeat!
                 exp_total = sum(len(s.get("text", "").split()) for s in scenes)
                 if len(w_words) > max(exp_total + 12, int(exp_total * 1.25)) and len(exp_first) >= 2:
@@ -725,8 +733,10 @@ def align_scenes_and_words_with_gemini(
             {"id": s.get("id", f"s{i}"), "words": s.get("text", "").split()}
             for i, s in enumerate(scenes)
         ]
+        all_sc_txt = " ".join(str(s.get("text") or "") for s in scenes)
+        lang_name = "English" if (re.search(r"[A-Za-z]", all_sc_txt) and not re.search(r"[\u0600-\u06FF]", all_sc_txt)) else "Persian"
         prompt = (
-            f"Listen carefully to this Persian narration audio (speech runs roughly {t_sp_start:.2f}s to {t_sp_end:.2f}s, total {total_dur:.2f}s). "
+            f"Listen carefully to this {lang_name} narration audio (speech runs roughly {t_sp_start:.2f}s to {t_sp_end:.2f}s, total {total_dur:.2f}s). "
             "Align EVERY EXACT word listed below in order and return its exact spoken start (`s`) and end (`e`) time in seconds (2 decimals). "
             "Do NOT skip, merge, or alter any word. Account accurately for long spoken English terms and numbers "
             "(e.g. 'AI', '3D', 'RPG', '۲۶', '۵.۶', '۹.۳', '۴۱۰۰', '۱۰۰', 'tyFlow') and natural pauses after punctuation.\n"

@@ -90,7 +90,7 @@
       .e3-crumb b { color: ${A.lite}; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
       .e3-pill {
         font-size: 13px; font-weight: 700; padding: 5px 13px; border-radius: 999px;
-        direction: rtl; display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+        direction: ltr; display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
         border: 1px solid rgba(255,155,70,0.45);
         background: linear-gradient(180deg, ${A.rgba(0.24)} 0%, ${A.rgba(0.10)} 100%);
         box-shadow: inset 0 1px 0 rgba(255,210,165,0.32), 0 6px 18px ${A.rgba(0.18)};
@@ -154,16 +154,16 @@
       }
       .e3-hint {
         font-size: 16px; font-weight: 700; color: rgba(255,255,255,0.88);
-        direction: rtl; padding: 5px 14px; border-radius: 999px;
+        direction: ltr; padding: 5px 14px; border-radius: 999px;
         background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
       }
       .e3-stepbar {
-        display: flex; align-items: center; gap: 8px; direction: rtl;
+        display: flex; align-items: center; gap: 8px; direction: ltr;
       }
       .e3-sdot {
         padding: 4px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
         color: rgba(255,255,255,0.48); background: rgba(255,255,255,0.05);
-        border: 1px solid rgba(255,255,255,0.10); direction: rtl;
+        border: 1px solid rgba(255,255,255,0.10); direction: ltr;
       }
       .e3-sdot.on {
         color: #FFFFFF; background: ${A.rgba(0.24)}; border-color: ${A.rgba(0.70)};
@@ -330,7 +330,7 @@
       .e3-steps {
         position: absolute; inset: 36px 26px 22px;
         display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
-        direction: rtl;
+        direction: ltr;
       }
       .e3-stcard {
         border-radius: 18px; padding: 18px 16px;
@@ -663,7 +663,7 @@
           </div>
           <div style="width:270px;height:192px;border-radius:18px;border:1px solid rgba(255,255,255,0.13);background:rgba(0,0,0,0.44);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;">
             <canvas data-role="preview" width="248" height="148" style="width:248px;height:148px;display:block;"></canvas>
-            <div data-role="tv-sub" style="font-size:14px;font-weight:700;direction:rtl;color:rgba(255,255,255,0.88);margin-top:2px;">${beforeLbl}</div>
+            <div data-role="tv-sub" style="font-size:14px;font-weight:700;direction:ltr;color:rgba(255,255,255,0.88);margin-top:2px;">${beforeLbl}</div>
           </div>
         </div>`;
       dockHTML = `<div class="e3-stepbar"><span class="e3-sdot" data-role="sd-1">۱. باز کردن تنظیمات</span><span class="e3-sdot" data-role="sd-2">۲. فعال‌سازی گزینه</span><span class="e3-sdot" data-role="sd-3">۳. نتیجه نهایی</span></div>`;
@@ -697,7 +697,7 @@
           </div>
           <div style="width:268px;height:192px;border-radius:18px;border:1px solid rgba(255,255,255,0.13);background:rgba(0,0,0,0.44);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;">
             <canvas data-role="preview" width="248" height="148" style="width:248px;height:148px;display:block;"></canvas>
-            <div data-role="sl-sub" style="font-size:14px;font-weight:700;direction:rtl;color:rgba(255,255,255,0.88);">${beforeLbl}</div>
+            <div data-role="sl-sub" style="font-size:14px;font-weight:700;direction:ltr;color:rgba(255,255,255,0.88);">${beforeLbl}</div>
           </div>
         </div>`;
       dockHTML = `<div class="e3-stepbar"><span class="e3-sdot" data-role="sd-1">۱. انتخاب پارامتر</span><span class="e3-sdot" data-role="sd-2">۲. تنظیم روی ${toV}${unit}</span><span class="e3-sdot" data-role="sd-3">۳. نتیجه</span></div>`;

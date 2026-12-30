@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=1080, height=1920, initial-scale=1.0" />
@@ -13,7 +13,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
   html, body {
     width: 1080px; height: 1920px; overflow: hidden;
-    background: #000000; color: #ffffff; font-family: "Vazirmatn", sans-serif;
+    background: #000000; color: #ffffff; font-family: "Inter", "SF Pro Display", "Vazirmatn", sans-serif;
   }
   #stage {
     position: relative; width: 1080px; height: 1920px;
@@ -71,13 +71,13 @@
   }
   .slot-header-text { flex: 1; min-width: 0; }
   .slot-title {
-    font-size: 46px; font-weight: 800; line-height: 1.24;
-    color: #fff; text-align: right; margin-bottom: 6px;
+    font-size: 46px; font-weight: 800; line-height: 1.18;
+    color: #fff; text-align: left; margin-bottom: 6px;
     text-shadow: 0 8px 30px rgba(0,0,0,0.85);
   }
   .slot-sub {
     font-size: 24px; font-weight: 500; color: rgba(255,255,255,0.62);
-    text-align: right;
+    text-align: left;
   }
   .slot-canvas-wrap {
     width: 880px; height: 380px; border-radius: 0;
@@ -149,7 +149,7 @@
     background: linear-gradient(135deg, #FF3B30 0%, #E11D48 100%);
     color: #FFFFFF; font-size: 38px; font-weight: 800;
     display: flex; align-items: center; justify-content: center; gap: 14px;
-    direction: rtl; box-shadow: 0 0 46px rgba(255,59,48,0.62);
+    direction: ltr; box-shadow: 0 0 46px rgba(255,59,48,0.62);
   }
   .cta-handle {
     font-family: "SF Mono", Menlo, "Courier New", monospace;
@@ -840,7 +840,7 @@ D.scenes.forEach((sc, idx) => {
       ${buildRigHTML(idx, sc, 560)}
       <div class="ui-card cta-box" style="border-color:${hexRgba(ac,0.48)}; box-shadow:0 28px 86px rgba(0,0,0,0.88), 0 0 54px ${hexRgba(ac,0.22)};">
         <div class="cta-title">${sc.title || "فردا هم عقب نمون!"}</div>
-        <div class="cta-btn" id="ctabtn-${idx}"><span>فالو کن:</span><span class="cta-handle">${PAGE_HANDLE}</span></div>
+        <div class="cta-btn" id="ctabtn-${idx}"><span>Follow</span><span class="cta-handle">@${PAGE_HANDLE}</span></div>
       </div>
     `;
   } else {
