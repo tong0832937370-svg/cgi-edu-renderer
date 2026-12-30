@@ -155,13 +155,13 @@ def main() -> int:
         print(json.dumps({"ok": True, "rendered_only": True, "qa": qa_res, "report": report}, ensure_ascii=False))
         return 0
 
-    title = str(plan.get("cover_title") or "ترفند آموزشی جدید")
+    title = str(plan.get("cover_title") or "New CGI Pro Tip")
     dur = float(report.get("duration_sec") or 0)
     size_mb = report.get("size_mb") or 0
     short_cap = (
         f"🎓 <b>{_esc(title)}</b>\n"
-        f"مدت: <code>{dur}s</code>  ·  حجم: <code>{size_mb} MB</code>\n"
-        f"کاور اینستا و کپشن قابل کپی در دو پیام بعدی 👇"
+        f"Duration: <code>{dur}s</code>  ·  Size: <code>{size_mb} MB</code>\n"
+        f"Cover, IG caption & YouTube Shorts pack below 👇"
     )
     vid_res = send_telegram_video(token, media_chat, out_mp4, short_cap, dur)
     cov_res = {"skipped": True}
@@ -171,14 +171,14 @@ def main() -> int:
         return 1
     cover_str = str(report.get("cover_jpg") or "").strip()
     if cover_str and Path(cover_str).exists():
-        cov_res = send_telegram_photo(token, media_chat, Path(cover_str), "🖼 <b>کاور آماده اینستاگرام (1080×1920 · گرید 4:5 امن)</b>")
+        cov_res = send_telegram_photo(token, media_chat, Path(cover_str), "🖼 <b>Ready Edu Cover (1080×1920 · Reels & Shorts)</b>")
 
     ig_cap = re.sub(r"<[^>]+>", "", str(plan.get("ig_caption") or "")).strip()[:2100]
     src_url = str(plan.get("edu_source_url") or "").strip()
     if ig_cap:
-        msg_html = f"📋 <b>کپشن آموزشی آماده (یک‌لمس کپی):</b>\n<pre>{_esc(ig_cap)}</pre>"
+        msg_html = f"📋 <b>Instagram Edu Caption (tap to copy):</b>\n<pre>{_esc(ig_cap)}</pre>"
         if src_url.startswith(("http://", "https://")):
-            msg_html += f'\n🔗 <a href="{_esc(src_url)}">منبع رسمی تأییدشده</a>'
+            msg_html += f'\n🔗 <a href="{_esc(src_url)}">Official verified source</a>'
         cap_res = send_telegram_message(token, media_chat, msg_html)
 
     # YouTube Shorts SEO Title/Description/Tags (uses existing untouched 9:16 cover!)
@@ -187,10 +187,10 @@ def main() -> int:
         from youtube_pack import build_youtube_seo
         yt_seo = build_youtube_seo(plan, is_edu=True)
         yt_msg = (
-            f"📺 <b>پک آماده یوتیوب شورتس (یک‌لمس کپی · کاور همون عمودی 9:16 بالا):</b>\n\n"
-            f"<b>عنوان:</b>\n<pre>{_esc(yt_seo['title'])}</pre>\n\n"
-            f"<b>دیسکریپشن:</b>\n<pre>{_esc(yt_seo['description'])}</pre>\n\n"
-            f"<b>تگ‌ها:</b>\n<pre>{_esc(yt_seo['tags'])}</pre>"
+            f"📺 <b>YouTube Shorts Pack (tap to copy · use 9:16 cover above):</b>\n\n"
+            f"<b>Title:</b>\n<pre>{_esc(yt_seo['title'])}</pre>\n\n"
+            f"<b>Description:</b>\n<pre>{_esc(yt_seo['description'])}</pre>\n\n"
+            f"<b>Tags:</b>\n<pre>{_esc(yt_seo['tags'])}</pre>"
         )
         yt_c_res = send_telegram_message(token, media_chat, yt_msg)
         yt_res = {"ok": bool(yt_c_res.get("ok")), "mode": "shorts"}
