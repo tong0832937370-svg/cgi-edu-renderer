@@ -567,8 +567,8 @@
     const type = normType(spec?.type);
     const app = esc(cut(spec?.app || "CGI TOOL", 24));
     const path = esc(cut(spec?.path || "Settings → Option", 42));
-    const beforeLbl = esc(cut(spec?.before_label || "قبل از تغییر", 22));
-    const afterLbl = esc(cut(spec?.after_label || "اعمال شد", 22));
+    const beforeLbl = esc(cut(spec?.before_label || "Before", 22));
+    const afterLbl = esc(cut(spec?.after_label || "Applied", 22));
     const hint = esc(cut(spec?.hint_fa || "", 46));
     const mode = String(spec?.mode || "change"); // "change" | "default" | "bad"
 
@@ -618,7 +618,7 @@
         <div class="e3-ddmenu" data-role="ddmenu" style="left:242px;top:126px;width:228px;">
           ${optList.map((o) => `<div class="e3-mitem" data-opt="${esc(o)}" ${o === tgtOpt ? 'data-role="ddtarget"' : ''}><span>${esc(cut(o, 22))}</span>${o === tgtOpt ? '<span>✓</span>' : ''}</div>`).join("")}
         </div>`;
-      dockHTML = `<div class="e3-stepbar"><span class="e3-sdot" data-role="sd-1">۱. باز کردن نود</span><span class="e3-sdot" data-role="sd-2">۲. انتخاب ${esc(cut(tgtOpt, 14))}</span><span class="e3-sdot" data-role="sd-3">۳. نتیجه ✓</span></div>`;
+      dockHTML = `<div class="e3-stepbar"><span class="e3-sdot" data-role="sd-1">1. Open Node</span><span class="e3-sdot" data-role="sd-2">2. Pick ${esc(cut(tgtOpt, 14))}</span><span class="e3-sdot" data-role="sd-3">3. Result ✓</span></div>`;
     } else if (type === "menu_shortcut") {
       const menuTitle = esc(cut(spec?.menu_title || "ACTION", 18));
       const menuItems = Array.isArray(spec?.menu_items) && spec.menu_items.length
@@ -666,7 +666,7 @@
             <div data-role="tv-sub" style="font-size:14px;font-weight:700;direction:ltr;color:rgba(255,255,255,0.88);margin-top:2px;">${beforeLbl}</div>
           </div>
         </div>`;
-      dockHTML = `<div class="e3-stepbar"><span class="e3-sdot" data-role="sd-1">۱. باز کردن تنظیمات</span><span class="e3-sdot" data-role="sd-2">۲. فعال‌سازی گزینه</span><span class="e3-sdot" data-role="sd-3">۳. نتیجه نهایی</span></div>`;
+      dockHTML = `<div class="e3-stepbar"><span class="e3-sdot" data-role="sd-1">1. Open Settings</span><span class="e3-sdot" data-role="sd-2">2. Enable Option</span><span class="e3-sdot" data-role="sd-3">3. Result ✓</span></div>`;
     } else if (type === "slider_param") {
       const pLabel = esc(cut(spec?.param_label || "Parameter Value", 28));
       const pSub = esc(cut(spec?.param_sub || spec?.path || "Adjust slider smoothly", 40));
@@ -700,7 +700,7 @@
             <div data-role="sl-sub" style="font-size:14px;font-weight:700;direction:ltr;color:rgba(255,255,255,0.88);">${beforeLbl}</div>
           </div>
         </div>`;
-      dockHTML = `<div class="e3-stepbar"><span class="e3-sdot" data-role="sd-1">۱. انتخاب پارامتر</span><span class="e3-sdot" data-role="sd-2">۲. تنظیم روی ${toV}${unit}</span><span class="e3-sdot" data-role="sd-3">۳. نتیجه</span></div>`;
+      dockHTML = `<div class="e3-stepbar"><span class="e3-sdot" data-role="sd-1">1. Pick Param</span><span class="e3-sdot" data-role="sd-2">2. Set ${toV}${unit}</span><span class="e3-sdot" data-role="sd-3">3. Result ✓</span></div>`;
     } else if (type === "command_console") {
       const prefix = esc(cut(spec?.prompt_prefix || ">", 12));
       const outLines = Array.isArray(spec?.output_lines) && spec.output_lines.length
@@ -718,9 +718,9 @@
       // Universal workflow_steps: works truthfully for ANY tutorial or release note!
       const rawSteps = Array.isArray(spec?.steps) && spec.steps.length ? spec.steps : [];
       const fallbackSteps = [
-        { tag: "STEP 01", title: "باز کردن ابزار", sub: String(spec?.app || "Tool") },
-        { tag: "STEP 02", title: String(spec?.exact_feature || spec?.before_label || "اعمال تغییر"), sub: String(spec?.path || "") },
-        { tag: "STEP 03", title: String(spec?.after_label || "بررسی نتیجه"), sub: "آماده استفاده ✓" },
+        { tag: "STEP 01", title: "Open Tool", sub: String(spec?.app || "Tool") },
+        { tag: "STEP 02", title: String(spec?.exact_feature || spec?.before_label || "Apply Change"), sub: String(spec?.path || "") },
+        { tag: "STEP 03", title: String(spec?.after_label || "Verify Result"), sub: "Ready to use ✓" },
       ];
       const steps = [0, 1, 2].map((i) => rawSteps[i] || fallbackSteps[i]);
       inner = `
@@ -739,7 +739,7 @@
             </div>
           `).join("")}
         </div>`;
-      dockHTML = `<div class="e3-stepbar"><span class="e3-sdot" data-role="sd-1">۱. مرحله اول</span><span class="e3-sdot" data-role="sd-2">۲. اجرا</span><span class="e3-sdot" data-role="sd-3">۳. نتیجه ✓</span></div>`;
+      dockHTML = `<div class="e3-stepbar"><span class="e3-sdot" data-role="sd-1">1. Step One</span><span class="e3-sdot" data-role="sd-2">2. Apply</span><span class="e3-sdot" data-role="sd-3">3. Result ✓</span></div>`;
     }
 
     container.innerHTML = `

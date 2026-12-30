@@ -839,7 +839,7 @@ D.scenes.forEach((sc, idx) => {
     el.innerHTML = `
       ${buildRigHTML(idx, sc, 560)}
       <div class="ui-card cta-box" style="border-color:${hexRgba(ac,0.48)}; box-shadow:0 28px 86px rgba(0,0,0,0.88), 0 0 54px ${hexRgba(ac,0.22)};">
-        <div class="cta-title">${sc.title || "فردا هم عقب نمون!"}</div>
+        <div class="cta-title">${sc.title || "Save this trick!"}</div>
         <div class="cta-btn" id="ctabtn-${idx}"><span>Follow</span><span class="cta-handle">@${PAGE_HANDLE}</span></div>
       </div>
     `;

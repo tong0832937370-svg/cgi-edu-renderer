@@ -295,7 +295,7 @@ def _gemini_vision_critic(
         "CHECK:\n"
         "1. Does the visual actually teach/match THIS exact trick (correct tool/node/option/command/steps)?\n"
         "2. Does it clearly show HOW the trick works step-by-step from BEFORE -> ACTION -> AFTER?\n"
-        "3. Is the layout clean (no overlapping/clipped menus, readable text, warm dark obsidian + ORANGE #FF7A00 theme)?\n"
+        "3. Is the layout clean (no overlapping/clipped menus, readable English-only text, warm dark obsidian + ORANGE #FF7A00 theme; note that green #30D158/#4CE876 for AFTER/DONE success badges, checkmarks, and ON toggle states is intentional and expected)?\n"
         "4. If ANY defect exists (score < 8, or DOM issue, or wrong archetype, or misleading labels), "
         "return `pass: false` AND provide a complete improved `fix_ui_demo` JSON using ONE of:\n"
         "   - node_graph {type,mode,app,path,before_label,after_label,node1,node1_sub,node2,node2_sub,param_label,from_option,to_option,options,node3,node3_sub,preview_kind,before_metric,after_metric}\n"

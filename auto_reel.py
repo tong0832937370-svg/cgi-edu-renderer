@@ -1235,7 +1235,7 @@ def render_plan(plan_path: Path, out_mp4: Path, force_tts: bool = False, reuse_a
                 cover_bg_jpg = run_dir / "cover_bg.jpg"
                 concept = str(plan.get("cover_art_prompt") or lead_news.get("visual_brief") or "").strip()
                 bg_uri = generate_ai_cover_bg(concept, cover_bg_jpg, accent_hex=plan_accent, theme=plan_theme)
-                raw_title = str(plan.get("cover_title") or lead_news.get("title") or "اخبار سه‌بعدی").strip()
+                raw_title = str(plan.get("cover_title") or lead_news.get("title") or "3D Pro Tip").strip()
                 short_title = " ".join(raw_title.split()[:4])
                 raw_sub = str(plan.get("cover_subtitle") or lead_news.get("subtitle") or "").strip()
                 short_sub = " ".join(raw_sub.split()[:10])[:72]
